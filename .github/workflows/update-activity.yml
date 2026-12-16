@@ -1,0 +1,32 @@
+name: Update public profile activity
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '27 7 * * 1'
+
+permissions:
+  contents: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out profile repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2, official action
+        with:
+          persist-credentials: true
+      - name: Render public activity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/update_activity.py
+      - name: Commit refreshed graphic if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/activity.svg
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh public activity graphic"
+            git push
+          fi
